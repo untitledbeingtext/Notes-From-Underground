@@ -146,7 +146,7 @@ body {
   color: rgb(205, 239, 239);
   font-family: "Crimson Text", serif;
   font-size: 1rem;
-  animation: bounce 2s infinite;
+  /*animation: bounce 2s infinite;*/
   font-weight: lighter;
 }
 

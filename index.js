@@ -97,7 +97,15 @@ document.addEventListener("DOMContentLoaded", async () => {
         const res = await fetch(filePath);
         const notesData = await res.json();
 
-        if (fileYear) {
+        // image only
+        const renderableNotes = notesData.filter(item => {
+          if (item.type === "hide") {
+            return item.img && item.img.trim() !== "";
+          }
+          return true;
+        });
+
+        if (fileYear && renderableNotes.length > 0) {
           const existingYearTag = container.querySelector(`.year-separator-note[data-year="${fileYear}"]`);
           if (!existingYearTag) {
             const yearDiv = document.createElement('div');
@@ -114,7 +122,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           }
         }
 
-        notesData.forEach((item) => {
+        renderableNotes.forEach((item) => {
           globalIdx++;
           const autoIndex = String(globalIdx).padStart(5, '0');
           const indexHTML = `<div style="position: absolute; bottom: 8px; left: 12px; font-size: 0.7rem; opacity: 0.4; font-family: 'Courier Prime', monospace; pointer-events: none; z-index: 3;">#${autoIndex}</div>`;
@@ -137,11 +145,13 @@ document.addEventListener("DOMContentLoaded", async () => {
             noteDiv.style.backgroundRepeat = 'repeat-y';
           }
 
-          const fullContent = item.content || "";
+          const isHiddenContent = item.type === "hide";
+          // image only
+          const fullContent = isHiddenContent ? "" : (item.content || "");
           const paragraphs = fullContent.split(/\r?\n/).filter(p => p.trim() !== "");
           const isPoem = item.type === "poem";
           const isMusicVideo = item.videoUrl && item.videoUrl.trim() !== "";
-          const isLongContent = !isPoem && !isMusicVideo && (paragraphs.length > 2 || fullContent.length > 300);
+          const isLongContent = !isHiddenContent && !isPoem && !isMusicVideo && (paragraphs.length > 2 || fullContent.length > 300);
 
           let highlightText = fullContent;
           if (isLongContent) {
@@ -152,9 +162,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
           let htmlContent = '';
           if (isMusicVideo && item.img && item.img.trim() !== "") {
-            const songTitle = item.title ? item.title : (item.content ? item.content : "");
+            const songTitle = item.title ? item.title : (fullContent ? fullContent : "");
             const songAuthor = item.author && item.author !== 'math' ? item.author : "";
-            const lyrics = item.title ? item.content : "";
+            const lyrics = item.title ? fullContent : "";
 
             htmlContent += `
               <div class="noto-sans-music" style="display: grid; grid-template-columns: 50px 1fr; column-gap: 20px; align-items: center; height: 50px; ">
@@ -174,12 +184,15 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
 
           } else {
-            htmlContent += `<div class="note-text-container">${isLongContent ? highlightText : fullContent}</div>`;
+            // image only
+            if (!isHiddenContent) {
+              htmlContent += `<div class="note-text-container">${isLongContent ? highlightText : fullContent}</div>`;
 
-            if (item.author && item.author !== 'math') {
-              htmlContent += `<div style="text-align: right; margin-top: 10px; margin-bottom: 15px; font-weight: bold;">― ${item.author}</div>`;
-            } else {
-              htmlContent += `<div style="margin-bottom: 15px;"></div>`;
+              if (item.author && item.author !== 'math') {
+                htmlContent += `<div style="text-align: right; margin-top: 10px; margin-bottom: 15px; font-weight: bold;">― ${item.author}</div>`;
+              } else {
+                htmlContent += `<div style="margin-bottom: 15px;"></div>`;
+              }
             }
 
             if (item.img && item.img.trim() !== "") {
